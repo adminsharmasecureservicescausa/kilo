@@ -75,9 +75,9 @@ roleRef:
   kind: ClusterRole
   name: kilo
 subjects:
-  - kind: ServiceAccount
-    name: kilo
-    namespace: kube-system
+- kind: ServiceAccount
+  name: kilo
+  namespace: kube-system
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -90,11 +90,11 @@ data:
     cat > /etc/kubernetes/kubeconfig <<EOF
         apiVersion: v1
         kind: Config
-        name: kilo
         clusters:
         - cluster:
             server: $(sed -n 's/.*server: \(.*\)/\1/p' /var/lib/rancher/k3s/agent/kubelet.kubeconfig)
             certificate-authority: /var/lib/rancher/k3s/agent/server-ca.crt
+          name: kilo
         users:
         - name: kilo
           user:
@@ -133,7 +133,7 @@ spec:
       hostNetwork: true
       containers:
       - name: kilo
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         args:
         - --kubeconfig=/etc/kubernetes/kubeconfig
         - --hostname=$(NODE_NAME)
@@ -162,9 +162,12 @@ spec:
         - name: xtables-lock
           mountPath: /run/xtables.lock
           readOnly: false
+        - name: k3s-agent
+          mountPath: /var/lib/rancher/k3s/agent/
+          readOnly: true
       initContainers:
       - name: generate-kubeconfig
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         command:
         - /bin/sh
         args:
@@ -185,11 +188,12 @@ spec:
             fieldRef:
               fieldPath: metadata.namespace
       - name: install-cni
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         command:
         - /bin/sh
         - -c
-        - set -e -x;
+        - |
+          set -e -x;
           cp /opt/cni/bin/* /host/opt/cni/bin/;
           TMP_CONF="$CNI_CONF_NAME".tmp;
           echo "$CNI_NETWORK_CONFIG" > $TMP_CONF;
@@ -264,7 +268,7 @@ spec:
       hostNetwork: true
       containers:
       - name: kilo
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         args:
         - --kubeconfig=/etc/kubernetes/kubeconfig
         - --hostname=$(NODE_NAME)
@@ -297,10 +301,10 @@ spec:
         - name: wireguard
           mountPath: /var/run/wireguard
           readOnly: false
-      - name: boringtun
-        image: leonnicolas/boringtun:cc19859
+      - name: wireguard
+        image: ghcr.io/masipcat/wireguard-go-docker:0.0.20230223
         args:
-        - --disable-drop-privileges=true
+        - wireguard-go
         - --foreground
         - kilo0
         securityContext:
@@ -311,7 +315,7 @@ spec:
           readOnly: false
       initContainers:
       - name: generate-kubeconfig
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         command:
         - /bin/sh
         args:
@@ -332,11 +336,12 @@ spec:
             fieldRef:
               fieldPath: metadata.namespace
       - name: install-cni
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         command:
         - /bin/sh
         - -c
-        - set -e -x;
+        - |
+          set -e -x;
           cp /opt/cni/bin/* /host/opt/cni/bin/;
           TMP_CONF="$CNI_CONF_NAME".tmp;
           echo "$CNI_NETWORK_CONFIG" > $TMP_CONF;
@@ -409,7 +414,7 @@ spec:
       serviceAccountName: kilo
       containers:
       - name: nkml
-        image: leonnicolas/nkml
+        image: ghcr.io/leonnicolas/nkml:0.1.2
         args:
         - --hostname=$(NODE_NAME)
         - --label-mod=wireguard
@@ -428,7 +433,7 @@ spec:
           readOnly: true
       initContainers:
       - name: generate-kubeconfig
-        image: squat/kilo:0.5.0
+        image: squat/kilo:0.7.0
         command:
         - /bin/sh
         args:
