@@ -1,6 +1,4 @@
-on:
-  release:
-    types: [created, published]
+on: workflow_dispatch
 name: Handle Release
 jobs:
   kgctl:
